@@ -69,7 +69,9 @@ open class SharePointPlugin(
     }
 
     val driveId: String by lazy {
-        logger.info { "Initializing driveId with hostname=$hostname, sitepath=$sharePointSiteName, baseFolderPath=$baseFolderPath" }
+        logger.info {
+            "Initializing driveId with hostname=$hostname, sitepath=$sharePointSiteName, baseFolderPath=$baseFolderPath"
+        }
         sharePointService.resolveDriveId(microsoftGraphClient, hostname, sharePointSiteName, baseFolderPath)
     }
 
@@ -96,18 +98,19 @@ open class SharePointPlugin(
         val document =
             processDocumentService.getDocument(
                 OperatonProcessInstanceId(execution.processInstanceId),
-                execution
+                execution,
             )
 
         val yearVar = document.createdOn().year.toString()
 
-        val location = sharePointService.createZaakFolder(
-            graphClient = microsoftGraphClient,
-            driveId = driveId,
-            dossierDefinitionName = document.definitionId().name(),
-            year = yearVar,
-            zaaknummer = zaakNr as String,
-        )
+        val location =
+            sharePointService.createZaakFolder(
+                graphClient = microsoftGraphClient,
+                driveId = driveId,
+                dossierDefinitionName = document.definitionId().name(),
+                year = yearVar,
+                zaaknummer = zaakNr as String,
+            )
 
         execution.setVariable(sharePointZaakFolderProcessVariable, location)
     }
@@ -127,7 +130,7 @@ open class SharePointPlugin(
         val document =
             processDocumentService.getDocument(
                 OperatonProcessInstanceId(execution.processInstanceId),
-                execution
+                execution,
             )
 
         sharePointService.deleteZaakFolder(

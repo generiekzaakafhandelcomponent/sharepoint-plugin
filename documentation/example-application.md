@@ -32,7 +32,7 @@ By gradle script:
 ### Start frontend
 
 ```shell
-nvm use 20
+nvm use 22
 npm run clean
 npm install
 npm run build

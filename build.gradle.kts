@@ -127,3 +127,16 @@ tasks.bootJar {
 }
 
 println("Configuring has finished")
+
+// Dependency management lifts ktlint's Kotlin compiler to the build's version, which ktlint can't parse with
+gradle.projectsEvaluated {
+    allprojects {
+        configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+            resolutionStrategy.eachDependency {
+                if (requested.group == "org.jetbrains.kotlin") {
+                    useVersion("2.2.21")
+                }
+            }
+        }
+    }
+}
