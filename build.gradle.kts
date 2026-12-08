@@ -1,6 +1,7 @@
 import io.spring.gradle.dependencymanagement.org.codehaus.plexus.interpolation.os.Os.FAMILY_MAC
 import org.apache.tools.ant.taskdefs.condition.Os
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.springframework.boot.gradle.tasks.bundling.BootJar
 
@@ -66,7 +67,13 @@ subprojects {
         java.targetCompatibility = JavaVersion.VERSION_21
 
         tasks.withType<KotlinCompile> {
+            val isMainCompilation = name == "compileKotlin"
             compilerOptions {
+                // As Valtimo: published classes stay usable with Spring Boot's Kotlin (2.3); tests keep 2.4
+                if (isMainCompilation) {
+                    apiVersion = KotlinVersion.KOTLIN_2_3
+                    languageVersion = KotlinVersion.KOTLIN_2_3
+                }
                 jvmTarget = JvmTarget.JVM_21
                 javaParameters = true
             }
