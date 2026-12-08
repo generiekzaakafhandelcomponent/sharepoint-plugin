@@ -25,7 +25,7 @@ jobs:
       matrix: ${{ steps.changed-files.outputs.all_changed_files }}
       any_changed: ${{ steps.changed-files.outputs.any_changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # OR "2" -> To retrieve the preceding commit.
 
@@ -38,7 +38,7 @@ jobs:
           matrix: 'true'
           files: |
             backend/plugin/**
-        uses: tj-actions/changed-files@v45
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
       # NOTE: `since_last_remote_commit: true` is implied by default and falls back to the previous local commit.
 
   Build-and-publish:
@@ -51,10 +51,10 @@ jobs:
     name: Build and publish
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -62,7 +62,7 @@ jobs:
       # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
       # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Listing changed plugin folders
         run: echo ${{ matrix.value }}
@@ -82,10 +82,65 @@ jobs:
       - name: Test
         run: ./gradlew ${{ steps.gradleTestTaskAlize.outputs.TASK_NAME }}
 
+      # Sonatype rejects a version that is already on Maven Central, so a change without a
+      # version bump skips the publish instead of failing the job.
+      - id: centralVersion
+        name: Check whether this version is already on Maven Central
+        run: |
+          prop() { grep "^$1=" "$CHANGED_DIR/plugin.properties" | cut -d= -f2- | tr -d '[:space:]'; }
+          GROUP_PATH=$(prop pluginGroupId | tr . /)
+          ARTIFACT=$(prop pluginArtifactId)
+          VERSION=$(prop pluginVersion)
+          POM_URL="https://repo1.maven.org/maven2/$GROUP_PATH/$ARTIFACT/$VERSION/$ARTIFACT-$VERSION.pom"
+          if [[ -n "$GROUP_PATH" && -n "$ARTIFACT" && -n "$VERSION" ]] && curl -sfI "$POM_URL" > /dev/null; then
+            echo "exists=true" >> "${GITHUB_OUTPUT}"
+            echo "::notice::$ARTIFACT $VERSION is already on Maven Central, so it isn't published again."
+          else
+            echo "exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+        env:
+          CHANGED_DIR: ${{ matrix.value }}
+
       - name: Publish
+        if: steps.centralVersion.outputs.exists != 'true'
         run: ./gradlew ${{ steps.gradleTaskAlize.outputs.TASK_NAME }}
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SONATYPE_USR: ${{ secrets.SONATYPE_USR }}
+          SONATYPE_PSW: ${{ secrets.SONATYPE_PSW }}
+
+      # The Gradle task doesn't fail when Sonatype rejects the upload, so wait for the outcome here.
+      # With AUTOMATIC publishing, Sonatype releases the deployment to Maven Central once it's validated.
+      - name: Wait until Sonatype has published the deployment
+        if: steps.centralVersion.outputs.exists != 'true'
+        run: |
+          ID_FILE="$CHANGED_DIR/.lastDeploymentsId"
+          if [[ ! -s "$ID_FILE" ]]; then
+            echo "::error::Sonatype didn't accept the upload, see the log of the publish step."
+            exit 1
+          fi
+          DEPLOYMENT_ID=$(tr -d '[:space:]' < "$ID_FILE")
+          TOKEN=$(printf '%s:%s' "$SONATYPE_USR" "$SONATYPE_PSW" | base64 -w0)
+          STATE=""
+          for _ in $(seq 1 60); do
+            RESPONSE=$(curl -sS --retry 3 --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" \
+              "https://central.sonatype.com/api/v1/publisher/status?id=$DEPLOYMENT_ID")
+            STATE=$(jq -r '.deploymentState // empty' <<< "$RESPONSE")
+            echo "Deployment $DEPLOYMENT_ID: ${STATE:-unknown}"
+            case "$STATE" in
+              PUBLISHED) exit 0 ;;
+              FAILED) jq '.errors' <<< "$RESPONSE"; exit 1 ;;
+            esac
+            sleep 30
+          done
+          if [[ "$STATE" == "PUBLISHING" ]]; then
+            echo "::warning::Deployment $DEPLOYMENT_ID is validated and still being published to Maven Central."
+            exit 0
+          fi
+          echo "::error::Deployment $DEPLOYMENT_ID was still $STATE after 30 minutes."
+          exit 1
+        env:
+          CHANGED_DIR: ${{ matrix.value }}
           SONATYPE_USR: ${{ secrets.SONATYPE_USR }}
           SONATYPE_PSW: ${{ secrets.SONATYPE_PSW }}

@@ -72,6 +72,8 @@ centralPortalPlus {
     url = uri(sonatypeCentralStagingDir)
     username = System.getenv('SONATYPE_USR')
     password = System.getenv('SONATYPE_PSW')
+    // Release as soon as Sonatype has validated the upload, without a manual "Publish" in the portal
+    publishingType = 'AUTOMATIC'
 }
 
 if (signingConfigSet) {
