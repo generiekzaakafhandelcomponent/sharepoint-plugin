@@ -16,7 +16,6 @@
 
 package com.ritense.valtimoplugins.sharepoint.plugin
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.ritense.plugin.PluginFactory
 import com.ritense.plugin.service.PluginService
 import com.ritense.processdocument.service.ProcessDocumentService

@@ -40,11 +40,11 @@ dependencies {
     compileOnly("org.springframework.boot:spring-boot-starter-web")
     compileOnly("org.springframework.boot:spring-boot-starter-security")
 
-    implementation("com.microsoft.graph:microsoft-graph:6.65.0")
-    implementation("com.azure:azure-identity:1.18.4")
+    implementation("com.microsoft.graph:microsoft-graph:6.75.0")
+    implementation("com.azure:azure-identity:1.19.0")
 
-    implementation("org.operaton.spin:operaton-spin-dataformat-json-jackson:1.0.3")
-    implementation("org.operaton.bpm:operaton-engine-plugin-spin:1.0.3")
+    implementation("org.operaton.spin:operaton-spin-dataformat-json-jackson:$operatonVersion")
+    implementation("org.operaton.bpm:operaton-engine-plugin-spin:$operatonVersion")
 
     compileOnly("io.github.oshai:kotlin-logging:$kotlinLoggingVersion")
 
