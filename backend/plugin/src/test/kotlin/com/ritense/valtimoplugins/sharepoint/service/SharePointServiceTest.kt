@@ -52,13 +52,14 @@ internal class SharePointServiceTest {
         val createdFolder = DriveItem().apply { webUrl = "https://sharepoint.example/folder" }
         whenever(graphClient.createFolder("drive-1", "example/2026", "ZAAK-001")).thenReturn(createdFolder)
 
-        val location = sharePointService.createZaakFolder(
-            graphClient = graphClient,
-            driveId = "drive-1",
-            dossierDefinitionName = "example",
-            year = "2026",
-            zaaknummer = "ZAAK-001",
-        )
+        val location =
+            sharePointService.createZaakFolder(
+                graphClient = graphClient,
+                driveId = "drive-1",
+                dossierDefinitionName = "example",
+                year = "2026",
+                zaaknummer = "ZAAK-001",
+            )
 
         assertEquals("https://sharepoint.example/folder", location)
         verify(graphClient).createFolder("drive-1", "example/2026", "ZAAK-001")

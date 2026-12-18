@@ -50,8 +50,7 @@ class SharePointAutoConfiguration {
     fun sharePointResource(
         pluginService: PluginService,
         sharePointService: SharePointService,
-        documentService: DocumentService
-
+        documentService: DocumentService,
     ): SharePointResource = SharePointResource(pluginService, sharePointService, documentService)
 
     @Order(301)

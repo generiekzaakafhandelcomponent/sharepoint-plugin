@@ -31,7 +31,6 @@ private val logger = KotlinLogging.logger {}
 @SkipComponentScan
 @Service
 class SharePointService {
-
     private val driveIdCache = ConcurrentHashMap<String, String>()
 
     fun resolveDriveId(
@@ -39,19 +38,25 @@ class SharePointService {
         hostname: String,
         sharePointSiteName: String,
         baseFolderPath: String,
-    ): String {
-        return driveIdCache.computeIfAbsent(driveIdCacheKey(hostname, sharePointSiteName, baseFolderPath)) {
+    ): String =
+        driveIdCache.computeIfAbsent(driveIdCacheKey(hostname, sharePointSiteName, baseFolderPath)) {
             val siteId = graphClient.getSiteId(hostname, sharePointSiteName)
             graphClient.getDriveIdByName(siteId, baseFolderPath)
         }
-    }
 
-    fun evictDriveId(hostname: String, sharePointSiteName: String, baseFolderPath: String) {
+    fun evictDriveId(
+        hostname: String,
+        sharePointSiteName: String,
+        baseFolderPath: String,
+    ) {
         driveIdCache.remove(driveIdCacheKey(hostname, sharePointSiteName, baseFolderPath))
     }
 
-    private fun driveIdCacheKey(hostname: String, sharePointSiteName: String, baseFolderPath: String): String =
-        "$hostname|$sharePointSiteName|$baseFolderPath"
+    private fun driveIdCacheKey(
+        hostname: String,
+        sharePointSiteName: String,
+        baseFolderPath: String,
+    ): String = "$hostname|$sharePointSiteName|$baseFolderPath"
 
     fun testConnection(
         tenantId: String,
@@ -60,8 +65,8 @@ class SharePointService {
         hostname: String,
         sharePointSiteName: String,
         baseFolderPath: String,
-    ): TestConnectionResult {
-        return try {
+    ): TestConnectionResult =
+        try {
             val graphClient = MicrosoftGraphClient.build(tenantId, clientId, clientSecret)
             val siteId = graphClient.getSiteId(hostname, sharePointSiteName)
             graphClient.getDriveIdByName(siteId, baseFolderPath)
@@ -70,16 +75,16 @@ class SharePointService {
             logger.warn(e) { "SharePoint connection test failed for $hostname/sites/$sharePointSiteName" }
             TestConnectionResult(
                 success = false,
-                message = "Could not find the site or document library '$baseFolderPath'. If the hostname " +
-                    "and site name look correct, verify that Sites.Read.All (or Sites.Selected) is granted " +
-                    "and admin-consented for this app registration — SharePoint returns \"not found\" " +
-                    "instead of \"forbidden\" when consent is missing.",
+                message =
+                    "Could not find the site or document library '$baseFolderPath'. If the hostname " +
+                        "and site name look correct, verify that Sites.Read.All (or Sites.Selected) is granted " +
+                        "and admin-consented for this app registration — SharePoint returns \"not found\" " +
+                        "instead of \"forbidden\" when consent is missing.",
             )
         } catch (e: Exception) {
             logger.warn(e) { "SharePoint connection test failed for $hostname/sites/$sharePointSiteName" }
             TestConnectionResult(success = false, message = "Could not connect to SharePoint: ${e.message}")
         }
-    }
 
     fun listWorkDocuments(
         graphClient: MicrosoftGraphClient,
@@ -92,19 +97,24 @@ class SharePointService {
     ): WorkDocumentPage {
         val folderPath = buildFolderPath(dossierDefinitionName, year, zaaknummer)
         val page = graphClient.listDriveItems(driveId, folderPath, pageSize, nextLink)
-        val documents = page.items
-            .filter { it.file != null }
-            .map { item ->
-                WorkDocument(
-                    id = item.id ?: "",
-                    name = item.name ?: "",
-                    webUrl = item.webUrl ?: "",
-                    size = item.size,
-                    lastModifiedDateTime = item.lastModifiedDateTime?.toString(),
-                    createdDateTime = item.createdDateTime?.toString(),
-                    thumbnailUrl = item.thumbnails?.firstOrNull()?.medium?.url,
-                )
-            }
+        val documents =
+            page.items
+                .filter { it.file != null }
+                .map { item ->
+                    WorkDocument(
+                        id = item.id ?: "",
+                        name = item.name ?: "",
+                        webUrl = item.webUrl ?: "",
+                        size = item.size,
+                        lastModifiedDateTime = item.lastModifiedDateTime?.toString(),
+                        createdDateTime = item.createdDateTime?.toString(),
+                        thumbnailUrl =
+                            item.thumbnails
+                                ?.firstOrNull()
+                                ?.medium
+                                ?.url,
+                    )
+                }
         return WorkDocumentPage(documents, page.nextLink)
     }
 
@@ -131,7 +141,8 @@ class SharePointService {
     }
 
     private fun buildFolderPath(vararg parts: String): String =
-        parts.filter { it.isNotBlank() }
+        parts
+            .filter { it.isNotBlank() }
             .map(::validatePathSegment)
             .joinToString("/")
 
